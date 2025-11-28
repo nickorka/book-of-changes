@@ -13,19 +13,32 @@ def init():
             'ready': True
         }
 
-    if 'signs' not in st.session_state:
-        with open('.\streamlit\iching_hexagrams.json', 'r', encoding='utf-8') as f:
-            signs = json.load(f)
-            st.session_state['signs'] = signs
+    if 'hexagrams' not in st.session_state:
+        with open('.\streamlit\hexagrams.json', 'r', encoding='utf-8') as f:
+            hexagrams = json.load(f)
+            st.session_state['hexagrams'] = hexagrams
+
+    if 'trigrams' not in st.session_state:
+        with open(r'.\streamlit\trigrams.json', 'r', encoding='utf-8') as f:
+            trigrams = json.load(f)
+            st.session_state['trigrams'] = trigrams
 
     if 'sign_id' not in st.session_state:
         st.session_state.sign_id = None
 
 def find_sign(binary_id):
-    for sign in st.session_state.signs:
+    for sign in st.session_state.hexagrams:
         if sign['binary'] == binary_id:
-            return sign
-    return None
+            res = sign.copy()
+            break
+    lower = binary_id[0:3]
+    upper = binary_id[3:6]
+    for trigram in st.session_state.trigrams:
+        if trigram['binary'] == lower:
+            res['lower_trigram'] = trigram.copy()
+        if trigram['binary'] == upper:
+            res['upper_trigram'] = trigram.copy()
+    return res
 
 def draw_sign(lines, sign):
     md_line = """
@@ -34,7 +47,7 @@ def draw_sign(lines, sign):
     main_col, dummy_col = st.columns([0.99, 0.01], border=False,)
     with main_col:
         for l_id in reversed(sorted(lines.keys())):
-            cols = st.columns([0.15, 0.15, 0.15, 0.05, 0.25, 0.25], gap=None, border=False)
+            cols = st.columns([0.2, 0.2, 0.2, 0.05, 0.15, 0.2], gap=None, border=False)
             if lines[l_id]['solid']:
                 for i in range(3):
                     cols[i].markdown(md_line, unsafe_allow_html=True)
@@ -42,16 +55,16 @@ def draw_sign(lines, sign):
                 cols[0].markdown(md_line, unsafe_allow_html=True)
                 cols[2].markdown(md_line, unsafe_allow_html=True)
             if lines[l_id]['sum'] == 6:
-                cols[3].write('o')
+                cols[3].markdown("**o**", unsafe_allow_html=True)
             elif lines[l_id]['sum'] == 9:
-                cols[3].write('x')
+                cols[3].markdown("**x**", unsafe_allow_html=True)
             else:
                 cols[3].write('')
             if sign is not None:
                 if l_id == 1:
-                    cols[4].markdown(f"**{sign['lower_trigram']['ru']}**", unsafe_allow_html=True)
+                    cols[4].markdown(f"**{sign['lower_trigram']['russian']}**", unsafe_allow_html=True)
                 elif l_id == 4:
-                    cols[4].markdown(f"**{sign['upper_trigram']['ru']}**", unsafe_allow_html=True)
+                    cols[4].markdown(f"**{sign['upper_trigram']['russian']}**", unsafe_allow_html=True)
                 elif l_id == 2:
                     cols[5].markdown(
                         f"**{sign['number']}."
@@ -59,7 +72,7 @@ def draw_sign(lines, sign):
                         f"**",
                         unsafe_allow_html=True
                     )
-    st.write('---')
+
 
 def get_sign():
     if 'lines' not in st.session_state['sign']:
@@ -123,6 +136,8 @@ def get_sign():
     if 'future_sign' in st.session_state.sign:
         future_sign = st.session_state.sign['future_sign']
         future_lines = st.session_state.sign['future_lines']
+        st.markdown('<hr style="border: 2px solid green;">', unsafe_allow_html=True)
+
         draw_sign(future_lines, future_sign)
 
     if st.session_state['debug']:
