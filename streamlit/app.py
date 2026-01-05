@@ -1,195 +1,220 @@
-import random
-
 import streamlit as st
-from snowflake.core import Root # requires snowflake>=0.8.0
-from snowflake.cortex import complete
-from snowflake.snowpark import Session
-from snowflake.snowpark.context import get_active_session
 import json
+from snowflake.snowpark import Session
+import base64
+from uuid import uuid4
+from streamlit_cookies_controller import CookieController
 
-def init():
-    if 'sign' not in st.session_state:
-        st.session_state['sign'] = {
-            'ready': True
-        }
+@st.cache_data(show_spinner='Loading...')
+def init_interface():
+    with open('./assets/sf_connection.json', 'r') as f:
+        sf_conf = json.load(f)
+    sf_connection = sf_conf['snowflake_connection']
+    session = Session.builder.configs(sf_connection).create()
 
-    if 'hexagrams' not in st.session_state:
-        with open('.\streamlit\hexagrams.json', 'r', encoding='utf-8') as f:
-            hexagrams = json.load(f)
-            st.session_state['hexagrams'] = hexagrams
+    # languages
+    if 'languages' not in st.session_state:
+        st.session_state['languages'] = session.sql('select CODE, NATIVE_NAME as NAME from LANGUAGES').to_pandas()
+
+    if 'curr_lang' not in st.session_state:
+        if 'curr_lang' in st.context.cookies:
+            browser_lang = st.context.cookies['curr_lang']
+        else:
+            browser_lang = st.context.locale.split('-')[0]
+        lang_df = st.session_state.languages
+        if lang_df[lang_df['CODE'] == browser_lang].shape[0] == 0:
+            st.session_state['curr_lang'] = 'ru'
+            st.session_state['curr_lang_name'] = 'Russian'
+        else:
+            st.session_state['curr_lang'] = browser_lang
+            st.session_state['curr_lang_name'] = lang_df[lang_df['CODE'] == browser_lang].iloc[0]['NAME']
+
+    if 'interface_msgs' not in st.session_state:
+        df = session.sql(f"call get_interface('{st.session_state.curr_lang}')").collect()
+        st.session_state['interface_msgs'] = json.loads(df[0][0])
 
     if 'trigrams' not in st.session_state:
-        with open(r'.\streamlit\trigrams.json', 'r', encoding='utf-8') as f:
-            trigrams = json.load(f)
-            st.session_state['trigrams'] = trigrams
+        res = session.sql(f"""
+                    call get_trigram_info('{st.session_state['curr_lang']}')
+                    """).collect()[0]
+        st.session_state['trigrams'] = json.loads(res['GET_TRIGRAM_INFO'])
+
+    session.close()
+
+
+def init():
+
+    if 'debug' not in st.session_state:
+        st.session_state['debug'] = False
+
+    if "user_uuid" not in st.session_state:
+        # Check if a UUID already exists in the cookies
+        if 'user_uuid' in st.context.cookies:
+            # Use the existing UUID
+            st.session_state["user_uuid"] = st.context.cookies["user_uuid"]
+        else:
+            # Initialize the cookie controller
+            controller = CookieController()
+            # If no UUID found, generate a new one and set the cookie
+            new_uuid = str(uuid4())
+            controller.set("user_uuid", new_uuid) # Set the cookie
+            st.session_state["user_uuid"] = new_uuid
+
+    if 'user_id' not in st.session_state:
+        st.session_state['user_id'] = 'unknown'
+
+    if 'llm_model' not in st.session_state:
+        st.session_state['llm_model'] = 'mistral-large2'
+
+    if 'analysis' not in st.session_state:
+        st.session_state['analysis'] = False
+
+    if 'sign' not in st.session_state:
+        st.session_state['sign'] = {
+            'ready': False
+        }
 
     if 'sign_id' not in st.session_state:
         st.session_state.sign_id = None
 
-def find_sign(binary_id):
-    for sign in st.session_state.hexagrams:
-        if sign['binary'] == binary_id:
-            res = sign.copy()
-            break
-    lower = binary_id[0:3]
-    upper = binary_id[3:6]
-    for trigram in st.session_state.trigrams:
-        if trigram['binary'] == lower:
-            res['lower_trigram'] = trigram.copy()
-        if trigram['binary'] == upper:
-            res['upper_trigram'] = trigram.copy()
-    return res
+    if 'manual_sign_id' not in st.session_state:
+        st.session_state.manual_sign_id = None
 
-def draw_sign(lines, sign):
-    md_line = """
-    <hr style="border: 2px solid black;">
+    if 'result_ready' not in st.session_state:
+        st.session_state['result_ready'] = False
+
+    if 'login' not in st.session_state:
+        st.session_state['login'] = False
+
+    if 'question' not in st.session_state:
+        st.session_state['question'] = None
+
+def chang_language():
+    # Initialize the cookie controller
+    controller = CookieController()
+    st.session_state['curr_lang'] = st.session_state.languages[st.session_state.languages['NAME'] == st.session_state.curr_lang_name].iloc[0]['CODE']
+    controller.set('curr_lang', st.session_state.curr_lang)
+    del st.session_state['interface_msgs']
+    del st.session_state['trigrams']
+    if 'hexagrams' in st.session_state:
+        del st.session_state['hexagrams']
+    init_interface.clear()
+
+@st.cache_data
+def get_base64_of_bin_file(bin_file):
+    with open(bin_file, 'rb') as f:
+        data = f.read()
+    return base64.b64encode(data).decode()
+
+def set_png_as_page_bg(png_file):
+    bin_str = get_base64_of_bin_file(png_file)
+    page_bg_img = f"""
+    <style>
+    [data-testid="stAppViewContainer"] {{
+    background-image: url("data:image/jpg;base64,{bin_str}");
+    background-size: cover;
+    background-position: center center;
+    background-repeat: no-repeat;
+    background-attachment: fixed
+    }}
+    
+    [data-testid="stAppViewContainer"] > .main {{
+    background-color: rgba(255, 255, 255, 0.5); /* White background for main content (opacity 1) */
+    padding: 20px; /* Optional: add some padding so content isn't touching edges */
+    }}
+
+    [data-testid="stHeader"] {{
+    background-color: rgba(0,0,0,0);
+    background: rgba(0,0,0,0)
+    }}
+
+    /* Target the header container which holds the top navigation */
+/*    div[data-testid="stHeader"] {{
+        background-color: #061E42; /* Replace with your desired color (e.g., RoyalBlue) */
+        background-image: none; /* Ensure no default gradient interferes */
+        color: white; /* Change text color for readability */
+    }}
+    /* You might also need to target the navigation links themselves if the text color doesn't change automatically */
+    div[data-testid="stHeader"] .stPageLink-NavLink {{
+    color: white;
+    }}
+    div[data-testid="stHeader"] .stPageLink-NavLink-Active {{
+    color: #496C9F; /* Color for the active (selected) page link */
+    }}
+ */   
+    [data-testid="stSidebar"] {{
+    background-color: rgba(255, 255, 255, 0.8); /* Optional: style the sidebar */
+    }}
+    
+    </style>
     """
-    main_col, dummy_col = st.columns([0.99, 0.01], border=False,)
-    with main_col:
-        for l_id in reversed(sorted(lines.keys())):
-            cols = st.columns([0.2, 0.2, 0.2, 0.05, 0.15, 0.2], gap=None, border=False)
-            if lines[l_id]['solid']:
-                for i in range(3):
-                    cols[i].markdown(md_line, unsafe_allow_html=True)
-            else:
-                cols[0].markdown(md_line, unsafe_allow_html=True)
-                cols[2].markdown(md_line, unsafe_allow_html=True)
-            if lines[l_id]['sum'] == 6:
-                cols[3].markdown("**o**", unsafe_allow_html=True)
-            elif lines[l_id]['sum'] == 9:
-                cols[3].markdown("**x**", unsafe_allow_html=True)
-            else:
-                cols[3].write('')
-            if sign is not None:
-                if l_id == 1:
-                    cols[4].markdown(f"**{sign['lower_trigram']['russian']}**", unsafe_allow_html=True)
-                elif l_id == 4:
-                    cols[4].markdown(f"**{sign['upper_trigram']['russian']}**", unsafe_allow_html=True)
-                elif l_id == 2:
-                    cols[5].markdown(
-                        f"**{sign['number']}."
-                        f"{sign['hexagram']['russian']}"
-                        f"**",
-                        unsafe_allow_html=True
-                    )
+    st.markdown(page_bg_img, unsafe_allow_html=True)
 
+if __name__ == '__main__':
+    st.logo('assets/donation.png', icon_image='assets/donation.png')
+    st.set_page_config(page_title='Book of Changes') #, layout='wide')
+    set_png_as_page_bg('assets/back1.jpg')
 
-def get_sign():
-    if 'lines' not in st.session_state['sign']:
-        st.session_state['sign']['lines'] = {}
-    lines = st.session_state['sign']['lines']
-    i = len(lines)
-    if i < 6:
-        if st.button(f"Get line {i}"):
-            coins = []
-            for c in range(3):
-                coins.append(2 if random.randint(0, 1) == 0 else 3)
-            sum_res = sum(coins)
-            lines[i] = {
-                'coins': coins,
-                'sum': sum_res,
-                'solid': True if sum_res % 2 == 1 else False,
-            }
-            st.session_state['sign']['lines'] = lines
-            st.rerun()
-    else:
-        if not 'binary_id' in st.session_state['sign']['lines']:
-            binary_id = ''.join(['1' if st.session_state['sign']['lines'][i]['solid'] else '0' for i in sorted(st.session_state['sign']['lines'].keys()) ])
-            future_lines = {}
-            for i in lines.keys():
-                temp_line = lines[i].copy()
-                if temp_line['sum'] == 6:
-                    temp_line['solid'] = True
-                    temp_line['sum'] = 7
-                elif temp_line['sum'] == 9:
-                    temp_line['solid'] = False
-                    temp_line['sum'] = 8
-                else:
-                    pass
-                future_lines[i] = temp_line
-            future_binary_id = ''.join(['1' if future_lines[i]['solid'] else '0' for i in sorted(future_lines.keys()) ])
-            if st.session_state.debug:
-                st.write(f'Binary ID: {binary_id}; Future binary id: {future_binary_id}')
-            if binary_id != future_binary_id:
-                st.session_state.sign['future_binary_id'] = future_binary_id
-                st.session_state.sign['future_lines'] = future_lines
-                st.session_state.sign['future_sign'] = find_sign(future_binary_id)
-            st.session_state.sign['binary_id'] = binary_id
-            st.session_state.sign['sign'] = find_sign(binary_id)
-            st.session_state.sign_id = st.session_state.sign['sign']['number']
-            st.session_state.sign['ready'] = True
+    init_interface()
 
-        if st.button('Reset sign'):
-            st.session_state['sign'] = {
-                'ready': False,
-                'lines': {}
-            }
-            st.session_state.sign_id = None
-            st.rerun()
+    if 'interface_msgs' not in st.session_state:
+        init_interface.clear()
+        init_interface()
 
+    int_msgs = st.session_state.interface_msgs
 
-    sign = None
-    if 'sign' in st.session_state.sign:
-        sign = st.session_state.sign['sign']
-    draw_sign(lines, sign)
+    st.set_page_config(page_title=int_msgs['tit_boc'])
 
-    if 'future_sign' in st.session_state.sign:
-        future_sign = st.session_state.sign['future_sign']
-        future_lines = st.session_state.sign['future_lines']
-        st.markdown('<hr style="border: 2px solid green;">', unsafe_allow_html=True)
-
-        draw_sign(future_lines, future_sign)
-
-    if st.session_state['debug']:
-        st.write(lines)
-
-
-
-
-def main():
     init()
-    st.checkbox('Debug:', key='debug', value=False)
-    question = st.text_input('Enter question:')
-    get_sign()
-    sign_id = st.text_input('Enter sign id:', value=st.session_state.sign_id)
-    if question and st.session_state['sign']['ready']:
-        prompt = f"""Подготовь развернутый ответ на вопрос: "{question}" 
-        Предоставь ответ в соответсвии со следующим содержимым:
-        """
-        df = session.sql(f"select sign, topic, sub_topic, part, content_text from public.book_of_changes where sign = '{sign_id}'")
-        sign_df = df.filter(f"topic like 'sign%'")
-        result = sign_df.collect()
-        if st.session_state.debug:
-            st.write(result)
-        for row in result:
-            prompt += f"""Раздел "{row['TOPIC']}", подраздел  "{row['SUB_TOPIC']}", содержимое: {row['CONTENT_TEXT']}\n"""
 
-        if st.session_state.debug:
-            st.write(prompt)
+    _, top_right = st.columns([3, 1])
+    # with st.sidebar:
+    with top_right:
+        st.selectbox(
+            # int_msgs['language'],
+            '',
+            st.session_state.languages['NAME'],
+            key='curr_lang_name',
+            index=int(st.session_state.languages[st.session_state.languages['CODE'] == st.session_state.curr_lang].index[0]),
+            on_change=chang_language
+        )
+        # st.checkbox('Debug:', key='debug')
 
-        with st.spinner("Thinking..."):
-            response = complete(model='mistral-large2', prompt=prompt, session=session).replace("$", "\$")
+    home_page = st.Page('default/home.py', title=int_msgs['tit_main'], icon=':material/home:', default=True)
+    about_page = st.Page('default/about.py', title=int_msgs['tit_about'], icon=':material/psychology_alt:')
+    policy_page = st.Page('default/policy.py', title=int_msgs['tit_policy'], icon=':material/policy:')
 
-            st.title('Response:')
-            st.write(response)
 
-    if st.session_state['debug']:
-        st.write(st.session_state)
+    boc_signs_page = st.Page('boc/boc_signs.py', title=int_msgs['tit_signs'], icon=':material/book:')
+    boc_ask_question_page = st.Page('boc/boc_ask_question.py', title=int_msgs['tit_ask_question'], icon=':material/question_exchange:')
+    boc_analysis_page = st.Page('boc/boc_analysis.py', title=int_msgs['tit_analysis'], icon=':material/book:')
 
-@st.cache_resource
-def get_sf_session():
-    with open('./db/sf_connection.json', 'r') as f:
-        sf_conf = json.load(f)
-    sf_connection = sf_conf['snowflake_connection']
-    session = Session.builder.configs(sf_connection).create()
-    return session
+    settings_page = st.Page('account/settings.py', title=int_msgs['tit_settings'], icon=':material/settings:')
+    login_page = st.Page('account/login.py', title='Login', icon=':material/login:')
+    logout_page = st.Page('account/logout.py', title='Logout', icon=':material/logout:')
 
-if __name__ == "__main__":
+    # pages_dict = {
+    #     int_msgs['tit_main']: home_page,
+    #     # int_msgs['tit_boc']: {'Signs': boc_signs_page},
+    #     int_msgs['tit_about']: about_page,
+    #     # 'Account': [settings_page]
+    # }
 
-    # Debug connection
-    session = get_sf_session()
+    pages_dict = {
+        '': [home_page, about_page, policy_page],
+        int_msgs['tit_boc']: [
+            boc_ask_question_page,
+                boc_analysis_page
+            ]
+    }
 
-    # session = get_active_session()
-    root = Root(session)
+    pg = st.navigation(
+        pages_dict,
+        position='sidebar',
+        expanded=True
+    )
+    pg.run()
 
-    main()
+    if st.session_state.debug:
+        with st.sidebar:
+            st.write(st.session_state)

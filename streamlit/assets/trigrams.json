@@ -1,0 +1,90 @@
+[
+  {
+    "binary": "000",
+    "pinyin": "kun",
+    "kanji": "坤",
+    "symbol": "☷",
+    "english": "earth",
+    "russian": "земля",
+    "direction": "N",
+    "quality": "compliant (shun 顺)",
+    "animal": "ox"
+  },
+  {
+    "binary": "001",
+    "pinyin": "gen",
+    "kanji": "艮",
+    "symbol": "☶",
+    "english": "mountains",
+    "russian": "гора",
+    "direction": "NW",
+    "quality": "stationary (zhi 止)",
+    "animal": "dog"
+  },
+  {
+    "binary": "010",
+    "pinyin": "kan",
+    "kanji": "坎",
+    "symbol": "☵",
+    "english": "water",
+    "russian": "вода",
+    "direction": "W",
+    "quality": "sinking (xian 陷)",
+    "animal": "hog"
+  },
+  {
+    "binary": "011",
+    "pinyin": "xun",
+    "kanji": "巽",
+    "symbol": "☴",
+    "english": "wind",
+    "russian": "ветер",
+    "direction": "SW",
+    "quality": "penetrating (ru 入)",
+    "animal": "cock"
+  },
+  {
+    "binary": "100",
+    "pinyin": "zhen",
+    "kanji": "震",
+    "symbol": "☳",
+    "english": "thunder",
+    "russian": "гром",
+    "direction": "NE",
+    "quality": "mobile (dong 动)",
+    "animal": "dragon"
+  },
+  {
+    "binary": "101",
+    "pinyin": "li",
+    "kanji": "离",
+    "symbol": "☲",
+    "english": "fire, light, heat",
+    "russian": "огонь",
+    "direction": "E",
+    "quality": "beautiful (li 丽)",
+    "animal": "pheasant"
+  },
+  {
+    "binary": "110",
+    "pinyin": "dui",
+    "kanji": "兑",
+    "symbol": "☱",
+    "english": "water vapor",
+    "russian": "туман над водой",
+    "direction": "SE",
+    "quality": "pleasing (yue 悦)",
+    "animal": "goat"
+  },
+  {
+    "binary": "111",
+    "pinyin": "qian",
+    "kanji": "乾",
+    "symbol": "☰",
+    "english": "heaven",
+    "russian": "небеса",
+    "direction": "S",
+    "quality": "strong (jian 健)",
+    "animal": "horse"
+  }
+]

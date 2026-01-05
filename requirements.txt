@@ -5,3 +5,4 @@ snowflake-connector-python[pandas]
 snowflake-ml-python>=1.11.0
 snowflake-core>=1.7.0
 streamlit>=1.46.0
+streamlit-cookies-controller

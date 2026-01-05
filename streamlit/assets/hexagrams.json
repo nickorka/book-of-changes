@@ -1,0 +1,578 @@
+[
+  {
+    "number": 1,
+    "binary": "111111",
+    "hexagram": {
+      "pinyin": "Qian",
+      "english": "The Creative (Heaven)",
+      "russian": "Творчество (Небо)"
+    }
+  },
+  {
+    "number": 2,
+    "binary": "000000",
+    "hexagram": {
+      "pinyin": "Kun",
+      "english": "Earth",
+      "russian": "Восприимчивое (Земля)"
+    }
+  },
+  {
+    "number": 3,
+    "binary": "100010",
+    "hexagram": {
+      "pinyin": "Zhun",
+      "english": "Difficulty at the Beginning",
+      "russian": "Трудности в начале"
+    }
+  },
+  {
+    "number": 4,
+    "binary": "010001",
+    "hexagram": {
+      "pinyin": "Meng",
+      "english": "Youthful Folly",
+      "russian": "Молодое неведение"
+    }
+  },
+  {
+    "number": 5,
+    "binary": "111010",
+    "hexagram": {
+      "pinyin": "Xu",
+      "english": "Waiting",
+      "russian": "Ожидание"
+    }
+  },
+  {
+    "number": 6,
+    "binary": "010111",
+    "hexagram": {
+      "pinyin": "Song",
+      "english": "Conflict",
+      "russian": "Тяжба (Конфликт)"
+    }
+  },
+  {
+    "number": 7,
+    "binary": "010000",
+    "hexagram": {
+      "pinyin": "Shi",
+      "english": "The Army",
+      "russian": "Войско"
+    }
+  },
+  {
+    "number": 8,
+    "binary": "000010",
+    "hexagram": {
+      "pinyin": "Bi",
+      "english": "Holding Together",
+      "russian": "Сплочение"
+    }
+  },
+  {
+    "number": 9,
+    "binary": "111011",
+    "hexagram": {
+      "pinyin": "Xiao Chu",
+      "english": "The Taming Power of the Small",
+      "russian": "Малая сдерживающая сила"
+    }
+  },
+  {
+    "number": 10,
+    "binary": "110111",
+    "hexagram": {
+      "pinyin": "Lu",
+      "english": "Treading (Conduct)",
+      "russian": "Хождение (Поведение)"
+    }
+  },
+  {
+    "number": 11,
+    "binary": "111000",
+    "hexagram": {
+      "pinyin": "Tai",
+      "english": "Peace",
+      "russian": "Мир"
+    }
+  },
+  {
+    "number": 12,
+    "binary": "000111",
+    "hexagram": {
+      "pinyin": "Pi",
+      "english": "Standstill (Stagnation)",
+      "russian": "Застой"
+    }
+  },
+  {
+    "number": 13,
+    "binary": "101111",
+    "hexagram": {
+      "pinyin": "Tong Ren",
+      "english": "Fellowship with Men",
+      "russian": "Общность с людьми"
+    }
+  },
+  {
+    "number": 14,
+    "binary": "111101",
+    "hexagram": {
+      "pinyin": "Da You",
+      "english": "Great Possession",
+      "russian": "Великое обладание"
+    }
+  },
+  {
+    "number": 15,
+    "binary": "001000",
+    "hexagram": {
+      "pinyin": "Qian",
+      "english": "Modesty",
+      "russian": "Скромность"
+    }
+  },
+  {
+    "number": 16,
+    "binary": "000100",
+    "hexagram": {
+      "pinyin": "Yu",
+      "english": "Enthusiasm",
+      "russian": "Воодушевление"
+    }
+  },
+  {
+    "number": 17,
+    "binary": "100110",
+    "hexagram": {
+      "pinyin": "Sui",
+      "english": "Following",
+      "russian": "Следование"
+    }
+  },
+  {
+    "number": 18,
+    "binary": "011001",
+    "hexagram": {
+      "pinyin": "Gu",
+      "english": "Decay",
+      "russian": "Брожение"
+    }
+  },
+  {
+    "number": 19,
+    "binary": "110000",
+    "hexagram": {
+      "pinyin": "Lin",
+      "english": "Approach",
+      "russian": "Приближение"
+    }
+  },
+  {
+    "number": 20,
+    "binary": "000011",
+    "hexagram": {
+      "pinyin": "Guan",
+      "english": "Contemplation",
+      "russian": "Созерцание"
+    }
+  },
+  {
+    "number": 21,
+    "binary": "100101",
+    "hexagram": {
+      "pinyin": "Shi Ke",
+      "english": "Biting Through",
+      "russian": "Прогрызание"
+    }
+  },
+  {
+    "number": 22,
+    "binary": "101001",
+    "hexagram": {
+      "pinyin": "Bi",
+      "english": "Grace",
+      "russian": "Красота"
+    }
+  },
+  {
+    "number": 23,
+    "binary": "000001",
+    "hexagram": {
+      "pinyin": "Bo",
+      "english": "Splitting Apart",
+      "russian": "Расслоение"
+    }
+  },
+  {
+    "number": 24,
+    "binary": "100000",
+    "hexagram": {
+      "pinyin": "Fu",
+      "english": "Return",
+      "russian": "Возврат"
+    }
+  },
+  {
+    "number": 25,
+    "binary": "100111",
+    "hexagram": {
+      "pinyin": "Wu Wang",
+      "english": "Innocence",
+      "russian": "Отсутвие заблуждений"
+    }
+  },
+  {
+    "number": 26,
+    "binary": "111001",
+    "hexagram": {
+      "pinyin": "Da Chu",
+      "english": "Great Taming",
+      "russian": "Большое накопление"
+    }
+  },
+  {
+    "number": 27,
+    "binary": "100001",
+    "hexagram": {
+      "pinyin": "Yi",
+      "english": "Nourishment",
+      "russian": "Питание"
+    }
+  },
+  {
+    "number": 28,
+    "binary": "011110",
+    "hexagram": {
+      "pinyin": "Da Guo",
+      "english": "Great Exceeding",
+      "russian": "Большое преобладание"
+    }
+  },
+  {
+    "number": 29,
+    "binary": "010010",
+    "hexagram": {
+      "pinyin": "Kan",
+      "english": "Water",
+      "russian": "Бездна (Вода)"
+    }
+  },
+  {
+    "number": 30,
+    "binary": "101101",
+    "hexagram": {
+      "pinyin": "Li",
+      "english": "Fire",
+      "russian": "Сцепленность (Огонь)"
+    }
+  },
+  {
+    "number": 31,
+    "binary": "001110",
+    "hexagram": {
+      "pinyin": "Xian",
+      "english": "Influence",
+      "russian": "Взаимное влияние"
+    }
+  },
+  {
+    "number": 32,
+    "binary": "011100",
+    "hexagram": {
+      "pinyin": "Heng",
+      "english": "Duration",
+      "russian": "Постоянство"
+    }
+  },
+  {
+    "number": 33,
+    "binary": "001111",
+    "hexagram": {
+      "pinyin": "Dun",
+      "english": "Retreat",
+      "russian": "Уход"
+    }
+  },
+  {
+    "number": 34,
+    "binary": "111100",
+    "hexagram": {
+      "pinyin": "Da Zhuang",
+      "english": "Great Power",
+      "russian": "Великая мощь"
+    }
+  },
+  {
+    "number": 35,
+    "binary": "000101",
+    "hexagram": {
+      "pinyin": "Jin",
+      "english": "Progress",
+      "russian": "Восхождение"
+    }
+  },
+  {
+    "number": 36,
+    "binary": "101000",
+    "hexagram": {
+      "pinyin": "Ming Yi",
+      "english": "Darkening of the Light",
+      "russian": "Помрачение света"
+    }
+  },
+  {
+    "number": 37,
+    "binary": "101011",
+    "hexagram": {
+      "pinyin": "Jia Ren",
+      "english": "Family",
+      "russian": "Дом"
+    }
+  },
+  {
+    "number": 38,
+    "binary": "110101",
+    "hexagram": {
+      "pinyin": "Kui",
+      "english": "Opposition",
+      "russian": "Противостояние"
+    }
+  },
+  {
+    "number": 39,
+    "binary": "001010",
+    "hexagram": {
+      "pinyin": "Jian",
+      "english": "Obstruction",
+      "russian": "Препятствие"
+    }
+  },
+  {
+    "number": 40,
+    "binary": "010100",
+    "hexagram": {
+      "pinyin": "Xie",
+      "english": "Deliverance",
+      "russian": "Освобождение"
+    }
+  },
+  {
+    "number": 41,
+    "binary": "110001",
+    "hexagram": {
+      "pinyin": "Sun",
+      "english": "Decrease",
+      "russian": "Уменьшение"
+    }
+  },
+  {
+    "number": 42,
+    "binary": "100011",
+    "hexagram": {
+      "pinyin": "Yi",
+      "english": "Increase",
+      "russian": "Приращение"
+    }
+  },
+  {
+    "number": 43,
+    "binary": "111110",
+    "hexagram": {
+      "pinyin": "Guai",
+      "english": "Breakthrough",
+      "russian": "Прорыв"
+    }
+  },
+  {
+    "number": 44,
+    "binary": "011111",
+    "hexagram": {
+      "pinyin": "Gou",
+      "english": "Coming to Meet",
+      "russian": "Соблазнение"
+    }
+  },
+  {
+    "number": 45,
+    "binary": "000110",
+    "hexagram": {
+      "pinyin": "Cui",
+      "english": "Gathering Together",
+      "russian": "Собирание"
+    }
+  },
+  {
+    "number": 46,
+    "binary": "011000",
+    "hexagram": {
+      "pinyin": "Sheng",
+      "english": "Pushing Upward",
+      "russian": "Рост"
+    }
+  },
+  {
+    "number": 47,
+    "binary": "010110",
+    "hexagram": {
+      "pinyin": "Kun",
+      "english": "Oppression",
+      "russian": "Истощение"
+    }
+  },
+  {
+    "number": 48,
+    "binary": "011010",
+    "hexagram": {
+      "pinyin": "Jing",
+      "english": "The Well",
+      "russian": "Колодец"
+    }
+  },
+  {
+    "number": 49,
+    "binary": "101110",
+    "hexagram": {
+      "pinyin": "Ge",
+      "english": "Revolution",
+      "russian": "Преобразование"
+    }
+  },
+  {
+    "number": 50,
+    "binary": "011101",
+    "hexagram": {
+      "pinyin": "Ding",
+      "english": "The Cauldron",
+      "russian": "Жертвенник"
+    }
+  },
+  {
+    "number": 51,
+    "binary": "100100",
+    "hexagram": {
+      "pinyin": "Zhen",
+      "english": "Shocking",
+      "russian": "Возбуждение"
+    }
+  },
+  {
+    "number": 52,
+    "binary": "001001",
+    "hexagram": {
+      "pinyin": "Gen",
+      "english": "Keeping Still",
+      "russian": "Неподвижность"
+    }
+  },
+  {
+    "number": 53,
+    "binary": "001011",
+    "hexagram": {
+      "pinyin": "Jian",
+      "english": "Development",
+      "russian": "Развитие"
+    }
+  },
+  {
+    "number": 54,
+    "binary": "110100",
+    "hexagram": {
+      "pinyin": "Gui Mei",
+      "english": "Marrying Maiden",
+      "russian": "Выдаваемая замуж девушка"
+    }
+  },
+  {
+    "number": 55,
+    "binary": "101100",
+    "hexagram": {
+      "pinyin": "Feng",
+      "english": "Abundance",
+      "russian": "Изобилие"
+    }
+  },
+  {
+    "number": 56,
+    "binary": "001101",
+    "hexagram": {
+      "pinyin": "Lu",
+      "english": "The Wanderer",
+      "russian": "Странник"
+    }
+  },
+  {
+    "number": 57,
+    "binary": "011011",
+    "hexagram": {
+      "pinyin": "Xun",
+      "english": "Penetration",
+      "russian": "Проникновение"
+    }
+  },
+  {
+    "number": 58,
+    "binary": "110110",
+    "hexagram": {
+      "pinyin": "Dui",
+      "english": "Joy",
+      "russian": "Проводимость"
+    }
+  },
+  {
+    "number": 59,
+    "binary": "010011",
+    "hexagram": {
+      "pinyin": "Huan",
+      "english": "Dispersion",
+      "russian": "Развеяние"
+    }
+  },
+  {
+    "number": 60,
+    "binary": "110010",
+    "hexagram": {
+      "pinyin": "Jie",
+      "english": "Limitation",
+      "russian": "Ограничение"
+    }
+  },
+  {
+    "number": 61,
+    "binary": "110011",
+    "hexagram": {
+      "pinyin": "Zhong Fu",
+      "english": "Inner Truth",
+      "russian": "Внутреннее доверие"
+    }
+  },
+  {
+    "number": 62,
+    "binary": "001100",
+    "hexagram": {
+      "pinyin": "Xiao Guo",
+      "english": "Small Exceeding",
+      "russian": "Малое преобладание"
+    }
+  },
+  {
+    "number": 63,
+    "binary": "101010",
+    "hexagram": {
+      "pinyin": "Ji Ji",
+      "english": "Already Fording",
+      "russian": "После завершения"
+    }
+  },
+  {
+    "number": 64,
+    "binary": "010101",
+    "hexagram": {
+      "pinyin": "Wei Ji",
+      "english": "Not Yet Fording",
+      "russian": "Перед завершением"
+    }
+  }
+]
