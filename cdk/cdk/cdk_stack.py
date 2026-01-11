@@ -105,7 +105,7 @@ def handler(event, context):
     
     if tasks:
         task_details = ecs.describe_tasks(cluster=cluster, tasks=tasks)['tasks']
-        print(f'Task details:\n{task_details}')
+        # print(f'Task details: {task_details}')
         running_tasks = [t for t in task_details if t['lastStatus'] == 'RUNNING']
         
         if running_tasks:
@@ -125,7 +125,7 @@ def handler(event, context):
     return {
         'statusCode': 200,
         'headers': {'Content-Type': 'text/html'},
-        'body': '<h1>Starting...</h1><script>setTimeout(() => location.reload(), 5000);</script>'
+        'body': '<h1>Starting...</h1><script>setTimeout(() => location.reload(), 30000);</script>'
     }
 """))
 
