@@ -124,10 +124,16 @@ def handler(event, context):
     
     return {
         'statusCode': 200,
-        'headers': {'Content-Type': 'text/html'},
-        'body': '<h1>Starting...</h1><script>setTimeout(() => location.reload(), 30000);</script>'
+        'headers': {
+            'Content-Type': 'text/html',
+            'Cache-Control': 'no-cache, no-store, must-revalidate',
+            'Pragma': 'no-cache',
+            'Expires': '0'
+        },
+        'body': '<h1>Starting...</h1><script>setTimeout(() => window.location.href = window.location.href + "?t=" + Date.now(), 30000);</script>'
     }
 """))
+        # 'body': '<h1>Starting...</h1><script>setTimeout(() => location.reload(), 30000);</script>'
 
         scale_up_lambda.role.add_to_principal_policy(
             iam.PolicyStatement(actions=["ssm:GetParameter"], resources=["arn:aws:ssm:*:*:parameter/boc-env/*"])
@@ -156,39 +162,55 @@ def handler(event, context):
                     action=elbv2.ListenerAction.forward([lambda_tg])
                     )
 
-        # alb.add_listener(
-        #     "HttpListener",
-        #     port=80,
-        #     default_action=elbv2.ListenerAction.forward([fargate_tg])
-        # ).add_action("HttpScaleUpAction",
-        #              priority=100,
-        #              conditions=[elbv2.ListenerCondition.path_patterns(["/scale-up"])],
-        #              action=elbv2.ListenerAction.forward([lambda_tg])
-        #              )
-        #
-        # distribution = cloudfront.Distribution(
-        #     self, "BookOfChangesDistribution",
-        #     default_behavior=cloudfront.BehaviorOptions(
-        #         origin=origins.LoadBalancerV2Origin(alb, protocol_policy=cloudfront.OriginProtocolPolicy.HTTP_ONLY),
-        #         viewer_protocol_policy=cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
-        #         cache_policy=cloudfront.CachePolicy.CACHING_DISABLED
-        #     ),
-        #     error_responses=[
-        #         cloudfront.ErrorResponse(
-        #             http_status=502,
-        #             response_page_path="/scale-up",
-        #             ttl=Duration.seconds(0)
-        #         ),
-        #         cloudfront.ErrorResponse(
-        #             http_status=503,
-        #             response_page_path="/scale-up",
-        #             ttl=Duration.seconds(0)
-        #         )
-        #     ]
-        # )
-        #
-        #
-        # CfnOutput(self, "CloudFrontURL", value=distribution.distribution_domain_name)
+        alb.add_listener(
+            "HttpListener",
+            port=80,
+            default_action=elbv2.ListenerAction.forward([fargate_tg])
+        ).add_action("HttpScaleUpAction",
+                     priority=100,
+                     conditions=[elbv2.ListenerCondition.path_patterns(["/scale-up"])],
+                     action=elbv2.ListenerAction.forward([lambda_tg])
+                     )
+
+
+        distribution = cloudfront.Distribution(
+            self, "BookOfChangesDistribution",
+            default_behavior=cloudfront.BehaviorOptions(
+                origin=origins.LoadBalancerV2Origin(alb, protocol_policy=cloudfront.OriginProtocolPolicy.HTTP_ONLY),
+                viewer_protocol_policy=cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
+                cached_methods=cloudfront.CachedMethods.CACHE_GET_HEAD_OPTIONS,
+                allowed_methods=cloudfront.AllowedMethods.ALLOW_ALL,
+                origin_request_policy=cloudfront.OriginRequestPolicy.ALL_VIEWER
+            ),
+            additional_behaviors={
+                "/scale-up": cloudfront.BehaviorOptions(
+                    origin=origins.LoadBalancerV2Origin(alb, protocol_policy=cloudfront.OriginProtocolPolicy.HTTP_ONLY),
+                    viewer_protocol_policy=cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
+                    cache_policy=cloudfront.CachePolicy.CACHING_DISABLED,
+                    origin_request_policy=cloudfront.OriginRequestPolicy.ALL_VIEWER
+                )
+            },
+            certificate=certificate,
+            domain_names=["*.orkasai.com"],  # Replace with your actual domain
+            error_responses=[
+                cloudfront.ErrorResponse(
+                    http_status=502,
+                    response_page_path="/scale-up",
+                    response_http_status=200,
+                    ttl=Duration.seconds(0)
+                ),
+                cloudfront.ErrorResponse(
+                    http_status=503,
+                    response_page_path="/scale-up",
+                    response_http_status=200,
+                    ttl=Duration.seconds(0)
+                )
+            ]
+        )
+
+
+
+        CfnOutput(self, "CloudFrontURL", value=distribution.distribution_domain_name)
 
         # Auto Scaling with scalable dimension
         scalable_target = appscaling.ScalableTarget(
