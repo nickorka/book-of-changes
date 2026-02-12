@@ -21,27 +21,47 @@ def find_sign(binary_id):
     res['upper_trigram'] = st.session_state.trigrams[upper]
     return res
 
-def create_sign_by_id(sign_id):
+def create_sign_by_id(sign_id, future_sign_id=0):
 
-    get_haxagrams_by_id(sign_id)
+    get_haxagrams_by_id(sign_id, None if future_sign_id==0 else future_sign_id)
 
-    hex = st.session_state.hexagrams[0]
-    sign = find_sign(hex['BINARY_SIGN'])
-    lines = {}
-    for i, digit in enumerate(list(hex['BINARY_SIGN'])):
-        lines[i] = {
-            'sum': 0,
-            'solid': digit == '1'
-        }
+    sign_dict = {}
+    for hex in st.session_state.hexagrams:
+        sign = find_sign(hex['BINARY_SIGN'])
+        lines = {}
+        for i, digit in enumerate(list(hex['BINARY_SIGN'])):
+            lines[i] = {
+                'sum': 0,
+                'solid': digit == '1'
+            }
 
-    # st.write(sign)
+        # st.write(sign)
+        if sign['SIGN'] == sign_id:
+           sign_dict.update({
+                'sign': sign,
+                'lines': lines,
+                'binary_id': hex['BINARY_SIGN']
+            })
+           st.session_state.sign_id = sign_id
+        else:
+            sign_dict.update({
+                'future_sign': sign,
+                'future_lines': lines,
+                'future_binary_id': hex['BINARY_SIGN']
+            })
 
-    st.session_state['sign'] = {
-        'sign': sign,
-        'lines': lines,
-        'ready': True
-    }
-    st.session_state.sign_id = sign_id
+    if future_sign_id != 0:
+        # adjust sign lines sums
+        for id, line in sign_dict['lines'].items():
+            if line['solid'] != sign_dict['future_lines'][id]['solid']:
+                if line['solid']:
+                    line['sum'] = 9
+                else:
+                    line['sum'] = 6
+
+
+    st.session_state['sign'] = sign_dict
+    st.session_state['sign']['ready'] = True
     st.session_state['result_ready'] = False
 
 def draw_sign(lines, sign):
@@ -218,15 +238,29 @@ if __name__ == '__main__':
                     get_sign()
 
                 with hex_id:
+
                     st.session_state.manual_sign_id = st.session_state.manual_sign_id
-                    if sign_id := st.text_input(int_msgs['tit_enter_sigh_id'] + ':', key='manual_sign_id'):
+                    st.text_input('', placeholder=int_msgs['tit_enter_sigh_id'], key='manual_sign_id')
+
+                    st.text_input('',value='0', placeholder=int_msgs['tit_enter_future_sigh_id'], key='manual_future_sign_id')
+
+                    if st.button(int_msgs['tit_build_hex']):
+
+                        sign_id = st.session_state.manual_sign_id if st.session_state.manual_sign_id != '' else '0'
                         if sign_id.isnumeric():
                             num_sign_id = int(sign_id)
-                            if (num_sign_id > 0) and (num_sign_id < 65):
-                                create_sign_by_id(num_sign_id)
-                    # st.write('None')
-
-
+                        else:
+                            num_sign_id = 0
+                        future_sign_id = st.session_state.manual_future_sign_id if st.session_state.manual_future_sign_id != '' else '0'
+                        if future_sign_id.isnumeric():
+                            num_future_sign_id = int(future_sign_id)
+                        else:
+                            num_future_sign_id = 0
+                        if ((num_future_sign_id >= 0) and (num_future_sign_id < 65) and
+                            (num_sign_id > 0) and (num_sign_id < 65)):
+                            create_sign_by_id(num_sign_id, num_future_sign_id)
+                        else:
+                            st.warning(int_msgs['warn_hex_out_of_range'])
 
                 sign = None
                 if 'sign' in st.session_state.sign:

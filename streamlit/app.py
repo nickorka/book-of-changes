@@ -169,6 +169,7 @@ if __name__ == '__main__':
 
     _, top_right = st.columns([3, 1])
     # with st.sidebar:
+    #     st.checkbox('Debug:', key='debug')
     with top_right:
         st.selectbox(
             # int_msgs['language'],
@@ -178,7 +179,6 @@ if __name__ == '__main__':
             index=int(st.session_state.languages[st.session_state.languages['CODE'] == st.session_state.curr_lang].index[0]),
             on_change=chang_language
         )
-        # st.checkbox('Debug:', key='debug')
 
     home_page = st.Page('default/home.py', title=int_msgs['tit_main'], icon=':material/home:', default=True)
     about_page = st.Page('default/about.py', title=int_msgs['tit_about'], icon=':material/psychology_alt:')

@@ -38,7 +38,7 @@ class BookOfChangesCdkStack(Stack):
         image = ecs.ContainerImage.from_ecr_repository(
             ecr.Repository.from_repository_arn(self, "BookOfChangesRepo",
                                                "arn:aws:ecr:us-east-1:905418193111:repository/book-of-changes-repo"),
-            tag="book-of-changes-image-2"
+            tag="book-of-changes-image-1"
         )
 
         task_definition = ecs.FargateTaskDefinition(self, "TaskDef", memory_limit_mib=512, cpu=256)
@@ -79,7 +79,7 @@ class BookOfChangesCdkStack(Stack):
             parameter_name="/boc-env/cluster-name",
             string_value=cluster.cluster_name
         )
-        
+
         ssm.StringParameter(
             self, "BocEnvService",
             parameter_name="/boc-env/service-name",
@@ -157,10 +157,10 @@ def handler(event, context):
         )
 
         listener.add_action("ScaleUpAction",
-                    priority=100,
-                    conditions=[elbv2.ListenerCondition.path_patterns(["/scale-up"])],
-                    action=elbv2.ListenerAction.forward([lambda_tg])
-                    )
+                            priority=100,
+                            conditions=[elbv2.ListenerCondition.path_patterns(["/scale-up"])],
+                            action=elbv2.ListenerAction.forward([lambda_tg])
+                            )
 
         alb.add_listener(
             "HttpListener",
@@ -196,13 +196,16 @@ def handler(event, context):
                 cloudfront.ErrorResponse(
                     http_status=502,
                     response_page_path="/scale-up",
-                    response_http_status=200,
                     ttl=Duration.seconds(0)
                 ),
                 cloudfront.ErrorResponse(
                     http_status=503,
                     response_page_path="/scale-up",
-                    response_http_status=200,
+                    ttl=Duration.seconds(0)
+                ),
+                cloudfront.ErrorResponse(
+                    http_status=504,
+                    response_page_path="/scale-up",
                     ttl=Duration.seconds(0)
                 )
             ]

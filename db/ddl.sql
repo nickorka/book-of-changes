@@ -50,6 +50,132 @@ FROM
 WHERE
     TABLE_NAME = 'INTERFACE_TEXT'; -- Optional: filter for a specific table
 
+create table if not exists PUBLIC.short_book_of_changes (
+    sign int not null,
+    line int default 0,
+    sign_desc string,
+    created_at timestamp,
+    ai_model string,
+    ai_stats variant
+);
+delete from PUBLIC.short_book_of_changes
+where 1 = 1;
+grant select, update, delete, insert on table PUBLIC.short_book_of_changes to role boc_admin;
+set model = 'claude-4-sonnet';
+set model = 'mistral-large2';
+set model = 'deepseek-r1';
+-- SIGNS
+insert into PUBLIC.short_book_of_changes
+with parts as (
+    select sign, topic, sub_topic, regexp_replace(
+            listagg('"Фрагмент-'|| PART ||'": ' || CONTENT_TEXT ||'\n'),
+            '[«»"''„“]', '"')  as parts_text
+    from BOOK_OF_CHANGES
+    where topic like 'sign%'
+    group by sign, TOPIC, SUB_TOPIC
+    order by sign, TOPIC, SUB_TOPIC
+--     limit 20
+    ),
+     topics as (
+    select sign, topic,
+           listagg('подраздел "'|| SUB_TOPIC ||'": ' || parts_text) as topic_text
+    from parts
+    group by sign, topic
+    ),
+     sign_desc as (
+    select sign, listagg('Раздел ' || TOPIC || ': ' || topic_text ||'\n') as sign_text
+    from topics
+    group by sign
+    ),
+     prompt as (
+    select sign, 'Сделай краткое описание гексаграммы:\n' ||
+                 '<гексаграмма>\n' ||
+                 sign_text ||
+                 '</гексаграмма>' as prompt_text
+    from sign_desc
+    ),
+     compiled as (
+    select
+        sign,
+        SNOWFLAKE.CORTEX.AI_COMPLETE(
+                model => $model,
+                prompt => prompt_text,
+                show_details => true
+        ) as short_desc
+    from prompt
+    )
+select  sign,
+        0 as line,
+        regexp_replace(listagg(c.VALUE:messages),  '<think>.*</think>..', '', 1, 0, 's') as sign_desc,
+        to_timestamp(short_desc:created) as created_at,
+        short_desc:model as ai_model,
+        short_desc:usage as ai_stats
+from compiled,
+     lateral flatten(input => short_desc:choices) as c
+group by sign, short_desc;
+
+-- Lines
+insert into PUBLIC.short_book_of_changes
+with lines as (
+    select
+        l.VALUE as name,
+        array_position(l.VALUE, ['beginning', 'second', 'third', 'fourth', 'fifth', 'top']) + 1 as pos
+    from lateral flatten(input => ['beginning', 'second', 'third', 'fourth', 'fifth', 'top']) l
+    ),
+     parts as (
+    select
+        boc.sign,
+        l.pos as line,
+        boc.topic,
+        boc.sub_topic,
+        regexp_replace(
+                listagg('"Фрагмент-' || PART || '": ' || CONTENT_TEXT || '\n'),
+                '[«»"''„“]', '"') as parts_text
+    from BOOK_OF_CHANGES boc
+         join lines l
+            on boc.TOPIC like '%' || l.name || '%'
+--     where SIGN = 63
+    group by boc.sign, l.pos, boc.TOPIC, boc.SUB_TOPIC
+    order by boc.sign, l.pos, boc.TOPIC, boc.SUB_TOPIC
+    ),
+     topics as (
+    select sign, line, topic,
+           listagg('подраздел "'|| SUB_TOPIC ||'": ' || parts_text) as topic_text
+    from parts
+    group by sign, line, topic
+    ),
+     sign_desc as (
+    select sign, line, listagg('Раздел ' || TOPIC || ': ' || topic_text ||'\n') as sign_text
+    from topics
+    group by sign, line
+    ),
+     prompt as (
+    select sign, line, 'Сделай краткое описание линии "' || line || '":\n' ||
+                       '<линия>\n' ||
+                       sign_text ||
+                       '</линия>' as prompt_text
+    from sign_desc
+    ),
+     compiled as (
+    select
+        sign, line,
+        SNOWFLAKE.CORTEX.AI_COMPLETE(
+                model => $model,
+                prompt => prompt_text,
+                show_details => true
+        ) as short_desc
+    from prompt
+    )
+select  sign,
+        line,
+        regexp_replace(listagg(c.VALUE:messages),  '<think>.*</think>..', '', 1, 0, 's') as sign_desc,
+        to_timestamp(short_desc:created) as created_at,
+        short_desc:model as ai_model,
+        short_desc:usage as ai_stats
+from compiled,
+     lateral flatten(input => short_desc:choices) as c
+group by sign, line, short_desc;
+
 
 drop table PUBLIC.LANGUAGES;
 create hybrid table if not exists PUBLIC.languages (
@@ -162,7 +288,13 @@ insert into PUBLIC.interface_text(CODE, LANG_CODE, lang_text) values
 ;
 
 insert into PUBLIC.interface_text(CODE, LANG_CODE, lang_text) values
+('tit_enter_future_sigh_id', 'ru', 'Введите номер гексаграмы будущего');
+
+
+insert into PUBLIC.interface_text(CODE, LANG_CODE, lang_text) values
 ('warn_boc_sign_first', 'ru', 'Вам нужно задать вопрос и построить гексаграму, перед тем как перейти к анализу!');
+insert into PUBLIC.interface_text(CODE, LANG_CODE, lang_text) values
+('warn_hex_out_of_range', 'ru', 'Неправильный номер номер гексаграмы! Допустимые значения от 1 до 64 включительно!');
 
 insert into PUBLIC.interface_text(CODE, LANG_CODE, lang_text) values
 ('boc_question_explanation', 'ru', 'Вам нужно задать вопрос и построить гексаграму, перед тем как перейти к анализу!');
