@@ -1,8 +1,7 @@
 import streamlit as st
 import random
-from snowflake.snowpark import Session
-import json
 from boc_helper import donate
+from app import get_sf_session
 
 
 def find_sign(binary_id):
@@ -97,34 +96,68 @@ def draw_sign(lines, sign):
                         st.markdown(sign['LANG_SIGN_INFO'].replace('<br/>', '\n'))
 
 def get_haxagrams_by_id(sign_id, future_sign_id = None):
-    with open('./assets/sf_connection.json', 'r') as f:
-        sf_conf = json.load(f)
-    sf_connection = sf_conf['snowflake_connection']
-    session = Session.builder.configs(sf_connection).create()
+    session = get_sf_session()
+    lang = st.session_state['curr_lang']
 
     sign_arr = [str(sign_id)]
     if (future_sign_id is not None) and (sign_id != future_sign_id):
         sign_arr.append(str(future_sign_id))
-    sign_arr_str = ",".join(sign_arr)
-    res = session.sql(f"call GET_SIGN_INFO('{st.session_state['curr_lang']}', [{sign_arr_str}])").collect()[0]
-    st.session_state['hexagrams'] = json.loads(res['GET_SIGN_INFO'])
+    signs_str = ",".join(sign_arr)
 
-    session.close()
+    df = session.sql(f"""
+        SELECT SIGN, BINARY_SIGN, SIGN_NAME AS LANG_SIGN_NAME, SIGN_INFO AS LANG_SIGN_INFO
+        FROM SIGNS_INFO
+        WHERE LANG_CODE = '{lang}' AND SIGN IN ({signs_str})
+    """).to_pandas()
+
+    if df.empty:
+        session.sql(f"""
+            INSERT INTO SIGNS_INFO (SIGN, BINARY_SIGN, LANG_CODE, SIGN_NAME, SIGN_INFO)
+            SELECT SIGN, BINARY_SIGN, '{lang}',
+                   SNOWFLAKE.CORTEX.TRANSLATE(SIGN_NAME, 'ru', '{lang}'),
+                   SNOWFLAKE.CORTEX.TRANSLATE(SIGN_INFO, 'ru', '{lang}')
+            FROM SIGNS_INFO
+            WHERE LANG_CODE = 'ru' AND SIGN IN ({signs_str})
+        """).collect()
+        df = session.sql(f"""
+            SELECT SIGN, BINARY_SIGN, SIGN_NAME AS LANG_SIGN_NAME, SIGN_INFO AS LANG_SIGN_INFO
+            FROM SIGNS_INFO
+            WHERE LANG_CODE = '{lang}' AND SIGN IN ({signs_str})
+        """).to_pandas()
+
+    st.session_state['hexagrams'] = df.to_dict('records')
 
 def get_haxagrams(binary_id, future_binary_id = None):
-    with open('./assets/sf_connection.json', 'r') as f:
-        sf_conf = json.load(f)
-    sf_connection = sf_conf['snowflake_connection']
-    session = Session.builder.configs(sf_connection).create()
+    session = get_sf_session()
+    lang = st.session_state['curr_lang']
 
     bin_arr = [binary_id]
     if binary_id != future_binary_id:
         bin_arr.append(future_binary_id)
     bin_arr_str = "','".join(bin_arr)
-    res = session.sql(f"call GET_SIGN_INFO_BIN('{st.session_state['curr_lang']}', ['{bin_arr_str}'])").collect()[0]
-    st.session_state['hexagrams'] = json.loads(res['GET_SIGN_INFO_BIN'])
 
-    session.close()
+    df = session.sql(f"""
+        SELECT SIGN, BINARY_SIGN, SIGN_NAME AS LANG_SIGN_NAME, SIGN_INFO AS LANG_SIGN_INFO
+        FROM SIGNS_INFO
+        WHERE LANG_CODE = '{lang}' AND BINARY_SIGN IN ('{bin_arr_str}')
+    """).to_pandas()
+
+    if df.empty:
+        session.sql(f"""
+            INSERT INTO SIGNS_INFO (SIGN, BINARY_SIGN, LANG_CODE, SIGN_NAME, SIGN_INFO)
+            SELECT SIGN, BINARY_SIGN, '{lang}',
+                   SNOWFLAKE.CORTEX.TRANSLATE(SIGN_NAME, 'ru', '{lang}'),
+                   SNOWFLAKE.CORTEX.TRANSLATE(SIGN_INFO, 'ru', '{lang}')
+            FROM SIGNS_INFO
+            WHERE LANG_CODE = 'ru' AND BINARY_SIGN IN ('{bin_arr_str}')
+        """).collect()
+        df = session.sql(f"""
+            SELECT SIGN, BINARY_SIGN, SIGN_NAME AS LANG_SIGN_NAME, SIGN_INFO AS LANG_SIGN_INFO
+            FROM SIGNS_INFO
+            WHERE LANG_CODE = '{lang}' AND BINARY_SIGN IN ('{bin_arr_str}')
+        """).to_pandas()
+
+    st.session_state['hexagrams'] = df.to_dict('records')
 
 
 def get_sign():
@@ -182,8 +215,11 @@ def get_sign():
             st.session_state.sign_id = None
             st.session_state.manual_sign_id = None
             st.session_state['result_ready'] = False
-            del st.session_state['hexagrams']
-            del st.session_state['answer']
+            st.session_state['question'] = None
+            if 'hexagrams' in st.session_state:
+                del st.session_state['hexagrams']
+            if 'answer' in st.session_state:
+                del st.session_state['answer']
             st.rerun()
 
     if st.session_state['debug']:
@@ -229,7 +265,7 @@ if __name__ == '__main__':
                 st.markdown(int_msgs['page_question_instruction_part_2'], unsafe_allow_html=True)
 
             # st.text_input('Enter question:', key='question')
-            if q := st.text_input(label='', placeholder=int_msgs['tit_enter_question']):
+            if q := st.text_input(label='', placeholder=int_msgs['tit_enter_question'], value=st.session_state['question'] or ''):
                 st.session_state['question'] = q
             build_hex, hex_id = st.tabs([int_msgs['tit_build_hex'], int_msgs['tit_enter_hex']])
 

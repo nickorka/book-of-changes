@@ -5,12 +5,16 @@ import base64
 from uuid import uuid4
 from streamlit_cookies_controller import CookieController
 
-@st.cache_data(show_spinner='Loading...')
-def init_interface():
+@st.cache_resource
+def get_sf_session():
     with open('./assets/sf_connection.json', 'r') as f:
         sf_conf = json.load(f)
     sf_connection = sf_conf['snowflake_connection']
-    session = Session.builder.configs(sf_connection).create()
+    return Session.builder.configs(sf_connection).create()
+
+@st.cache_data(show_spinner='Loading...')
+def init_interface():
+    session = get_sf_session()
 
     # languages
     if 'languages' not in st.session_state:
@@ -29,17 +33,51 @@ def init_interface():
             st.session_state['curr_lang'] = browser_lang
             st.session_state['curr_lang_name'] = lang_df[lang_df['CODE'] == browser_lang].iloc[0]['NAME']
 
+    lang = st.session_state.curr_lang
+
     if 'interface_msgs' not in st.session_state:
-        df = session.sql(f"call get_interface('{st.session_state.curr_lang}')").collect()
-        st.session_state['interface_msgs'] = json.loads(df[0][0])
+        df = session.sql(f"""
+            SELECT CODE, LANG_TEXT
+            FROM INTERFACE_TEXT
+            WHERE LANG_CODE = '{lang}'
+        """).to_pandas()
+        if df.empty:
+            session.sql(f"""
+                INSERT INTO INTERFACE_TEXT (CODE, LANG_CODE, LANG_TEXT)
+                SELECT CODE, '{lang}',
+                       SNOWFLAKE.CORTEX.TRANSLATE(LANG_TEXT, 'ru', '{lang}')
+                FROM INTERFACE_TEXT
+                WHERE LANG_CODE = 'ru'
+            """).collect()
+            df = session.sql(f"""
+                SELECT CODE, LANG_TEXT
+                FROM INTERFACE_TEXT
+                WHERE LANG_CODE = '{lang}'
+            """).to_pandas()
+        st.session_state['interface_msgs'] = dict(zip(df['CODE'], df['LANG_TEXT']))
 
     if 'trigrams' not in st.session_state:
-        res = session.sql(f"""
-                    call get_trigram_info('{st.session_state['curr_lang']}')
-                    """).collect()[0]
-        st.session_state['trigrams'] = json.loads(res['GET_TRIGRAM_INFO'])
+        df = session.sql(f"""
+            SELECT BINARY_SIGN, SIGN_NAME AS LANG_TEXT
+            FROM TRIGRAM_INFO
+            WHERE LANG_CODE = '{lang}'
+        """).to_pandas()
+        if df.empty:
+            session.sql(f"""
+                INSERT INTO TRIGRAM_INFO (BINARY_SIGN, LANG_CODE, SIGN_NAME)
+                SELECT BINARY_SIGN, '{lang}',
+                       SNOWFLAKE.CORTEX.TRANSLATE(SIGN_NAME, 'ru', '{lang}')
+                FROM TRIGRAM_INFO
+                WHERE LANG_CODE = 'ru'
+            """).collect()
+            df = session.sql(f"""
+                SELECT BINARY_SIGN, SIGN_NAME AS LANG_TEXT
+                FROM TRIGRAM_INFO
+                WHERE LANG_CODE = '{lang}'
+            """).to_pandas()
+        st.session_state['trigrams'] = dict(zip(df['BINARY_SIGN'], df['LANG_TEXT']))
 
-    session.close()
+
 
 
 def init():
@@ -64,7 +102,8 @@ def init():
         st.session_state['user_id'] = 'unknown'
 
     if 'llm_model' not in st.session_state:
-        st.session_state['llm_model'] = 'mistral-large2'
+        # st.session_state['llm_model'] = 'mistral-large2'
+        st.session_state['llm_model'] = 'deepseek-r1'
 
     if 'analysis' not in st.session_state:
         st.session_state['analysis'] = False
