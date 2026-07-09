@@ -103,6 +103,7 @@ def get_haxagrams_by_id(sign_id, future_sign_id = None):
     if (future_sign_id is not None) and (sign_id != future_sign_id):
         sign_arr.append(str(future_sign_id))
     signs_str = ",".join(sign_arr)
+    expected_count = len(sign_arr)
 
     df = session.sql(f"""
         SELECT SIGN, BINARY_SIGN, SIGN_NAME AS LANG_SIGN_NAME, SIGN_INFO AS LANG_SIGN_INFO
@@ -110,14 +111,17 @@ def get_haxagrams_by_id(sign_id, future_sign_id = None):
         WHERE LANG_CODE = '{lang}' AND SIGN IN ({signs_str})
     """).to_pandas()
 
-    if df.empty:
+    if len(df) < expected_count:
         session.sql(f"""
             INSERT INTO SIGNS_INFO (SIGN, BINARY_SIGN, LANG_CODE, SIGN_NAME, SIGN_INFO)
-            SELECT SIGN, BINARY_SIGN, '{lang}',
-                   SNOWFLAKE.CORTEX.TRANSLATE(SIGN_NAME, 'ru', '{lang}'),
-                   SNOWFLAKE.CORTEX.TRANSLATE(SIGN_INFO, 'ru', '{lang}')
-            FROM SIGNS_INFO
-            WHERE LANG_CODE = 'ru' AND SIGN IN ({signs_str})
+            SELECT ru.SIGN, ru.BINARY_SIGN, '{lang}',
+                   SNOWFLAKE.CORTEX.TRANSLATE(ru.SIGN_NAME, 'ru', '{lang}'),
+                   SNOWFLAKE.CORTEX.TRANSLATE(ru.SIGN_INFO, 'ru', '{lang}')
+            FROM SIGNS_INFO ru
+            LEFT JOIN SIGNS_INFO existing
+                ON existing.SIGN = ru.SIGN AND existing.LANG_CODE = '{lang}'
+            WHERE ru.LANG_CODE = 'ru' AND ru.SIGN IN ({signs_str})
+              AND existing.SIGN IS NULL
         """).collect()
         df = session.sql(f"""
             SELECT SIGN, BINARY_SIGN, SIGN_NAME AS LANG_SIGN_NAME, SIGN_INFO AS LANG_SIGN_INFO
@@ -135,6 +139,7 @@ def get_haxagrams(binary_id, future_binary_id = None):
     if binary_id != future_binary_id:
         bin_arr.append(future_binary_id)
     bin_arr_str = "','".join(bin_arr)
+    expected_count = len(bin_arr)
 
     df = session.sql(f"""
         SELECT SIGN, BINARY_SIGN, SIGN_NAME AS LANG_SIGN_NAME, SIGN_INFO AS LANG_SIGN_INFO
@@ -142,14 +147,17 @@ def get_haxagrams(binary_id, future_binary_id = None):
         WHERE LANG_CODE = '{lang}' AND BINARY_SIGN IN ('{bin_arr_str}')
     """).to_pandas()
 
-    if df.empty:
+    if len(df) < expected_count:
         session.sql(f"""
             INSERT INTO SIGNS_INFO (SIGN, BINARY_SIGN, LANG_CODE, SIGN_NAME, SIGN_INFO)
-            SELECT SIGN, BINARY_SIGN, '{lang}',
-                   SNOWFLAKE.CORTEX.TRANSLATE(SIGN_NAME, 'ru', '{lang}'),
-                   SNOWFLAKE.CORTEX.TRANSLATE(SIGN_INFO, 'ru', '{lang}')
-            FROM SIGNS_INFO
-            WHERE LANG_CODE = 'ru' AND BINARY_SIGN IN ('{bin_arr_str}')
+            SELECT ru.SIGN, ru.BINARY_SIGN, '{lang}',
+                   SNOWFLAKE.CORTEX.TRANSLATE(ru.SIGN_NAME, 'ru', '{lang}'),
+                   SNOWFLAKE.CORTEX.TRANSLATE(ru.SIGN_INFO, 'ru', '{lang}')
+            FROM SIGNS_INFO ru
+            LEFT JOIN SIGNS_INFO existing
+                ON existing.SIGN = ru.SIGN AND existing.LANG_CODE = '{lang}'
+            WHERE ru.LANG_CODE = 'ru' AND ru.BINARY_SIGN IN ('{bin_arr_str}')
+              AND existing.SIGN IS NULL
         """).collect()
         df = session.sql(f"""
             SELECT SIGN, BINARY_SIGN, SIGN_NAME AS LANG_SIGN_NAME, SIGN_INFO AS LANG_SIGN_INFO
@@ -280,7 +288,7 @@ if __name__ == '__main__':
 
                     st.text_input('',value='0', placeholder=int_msgs['tit_enter_future_sigh_id'], key='manual_future_sign_id')
 
-                    if st.button(int_msgs['tit_build_hex']):
+                    if st.button(int_msgs['tit_build_hex'], key='btn_build_hex_by_id'):
 
                         sign_id = st.session_state.manual_sign_id if st.session_state.manual_sign_id != '' else '0'
                         if sign_id.isnumeric():

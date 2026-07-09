@@ -29,6 +29,14 @@ CREATE STAGE book_of_changes_stage
 
 list @book_of_changes_stage;
 
+use warehouse boc_wh;
+
+create table if not exists PUBLIC.ai_model (name  string);
+grant select, update, delete, insert on table PUBLIC.ai_model to role boc_admin;
+
+truncate table PUBLIC.ai_model;
+insert into PUBLIC.ai_model values ('CLAUDE-4-SONNET');
+
 create table if not exists PUBLIC.book_of_changes (
     sign int not null,
     topic string not null,
@@ -250,6 +258,10 @@ insert into PUBLIC.interface_text(CODE, LANG_CODE, lang_text)values
 ('language', 'ru', 'Язык');
 
 -- titles
+insert into PUBLIC.interface_text(CODE, LANG_CODE, lang_text) values
+('tit_copy', 'ru', 'Скопировать'),
+('tit_email', 'ru', 'Email');
+
 insert into PUBLIC.interface_text(CODE, LANG_CODE, lang_text) values
 ('tit_main', 'ru', 'Основная'),
 ('tit_boc', 'ru', 'Книга перемен'),

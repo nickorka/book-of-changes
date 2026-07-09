@@ -38,7 +38,7 @@ class BookOfChangesCdkStack(Stack):
         image = ecs.ContainerImage.from_ecr_repository(
             ecr.Repository.from_repository_arn(self, "BookOfChangesRepo",
                                                "arn:aws:ecr:us-east-1:905418193111:repository/book-of-changes-repo"),
-            tag="book-of-changes-image-2"
+            tag="book-of-changes-image-1"
         )
 
         task_definition = ecs.FargateTaskDefinition(self, "TaskDef", memory_limit_mib=512, cpu=256)

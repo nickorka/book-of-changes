@@ -12,9 +12,20 @@ def get_sf_session():
     sf_connection = sf_conf['snowflake_connection']
     return Session.builder.configs(sf_connection).create()
 
+@st.cache_data
+def get_ru_counts():
+    session = get_sf_session()
+    interface_count = session.sql("SELECT COUNT(*) AS CNT FROM INTERFACE_TEXT WHERE LANG_CODE = 'ru'").collect()[0]['CNT']
+    trigram_count = session.sql("SELECT COUNT(*) AS CNT FROM TRIGRAM_INFO WHERE LANG_CODE = 'ru'").collect()[0]['CNT']
+    return interface_count, trigram_count
+
 @st.cache_data(show_spinner='Loading...')
 def init_interface():
     session = get_sf_session()
+
+    if 'llm_model' not in st.session_state:
+        # st.session_state['llm_model'] = 'mistral-large2'
+        st.session_state['llm_model'] = session.sql('select NAME from AI_MODEL').collect()[0][0]
 
     # languages
     if 'languages' not in st.session_state:
@@ -34,6 +45,7 @@ def init_interface():
             st.session_state['curr_lang_name'] = lang_df[lang_df['CODE'] == browser_lang].iloc[0]['NAME']
 
     lang = st.session_state.curr_lang
+    ru_interface_count, ru_trigram_count = get_ru_counts()
 
     if 'interface_msgs' not in st.session_state:
         df = session.sql(f"""
@@ -41,13 +53,16 @@ def init_interface():
             FROM INTERFACE_TEXT
             WHERE LANG_CODE = '{lang}'
         """).to_pandas()
-        if df.empty:
+        if len(df) < ru_interface_count:
             session.sql(f"""
                 INSERT INTO INTERFACE_TEXT (CODE, LANG_CODE, LANG_TEXT)
-                SELECT CODE, '{lang}',
-                       SNOWFLAKE.CORTEX.TRANSLATE(LANG_TEXT, 'ru', '{lang}')
-                FROM INTERFACE_TEXT
-                WHERE LANG_CODE = 'ru'
+                SELECT ru.CODE, '{lang}',
+                       SNOWFLAKE.CORTEX.TRANSLATE(ru.LANG_TEXT, 'ru', '{lang}')
+                FROM INTERFACE_TEXT ru
+                LEFT JOIN INTERFACE_TEXT existing
+                    ON existing.CODE = ru.CODE AND existing.LANG_CODE = '{lang}'
+                WHERE ru.LANG_CODE = 'ru'
+                  AND existing.CODE IS NULL
             """).collect()
             df = session.sql(f"""
                 SELECT CODE, LANG_TEXT
@@ -62,13 +77,16 @@ def init_interface():
             FROM TRIGRAM_INFO
             WHERE LANG_CODE = '{lang}'
         """).to_pandas()
-        if df.empty:
+        if len(df) < ru_trigram_count:
             session.sql(f"""
                 INSERT INTO TRIGRAM_INFO (BINARY_SIGN, LANG_CODE, SIGN_NAME)
-                SELECT BINARY_SIGN, '{lang}',
-                       SNOWFLAKE.CORTEX.TRANSLATE(SIGN_NAME, 'ru', '{lang}')
-                FROM TRIGRAM_INFO
-                WHERE LANG_CODE = 'ru'
+                SELECT ru.BINARY_SIGN, '{lang}',
+                       SNOWFLAKE.CORTEX.TRANSLATE(ru.SIGN_NAME, 'ru', '{lang}')
+                FROM TRIGRAM_INFO ru
+                LEFT JOIN TRIGRAM_INFO existing
+                    ON existing.BINARY_SIGN = ru.BINARY_SIGN AND existing.LANG_CODE = '{lang}'
+                WHERE ru.LANG_CODE = 'ru'
+                  AND existing.BINARY_SIGN IS NULL
             """).collect()
             df = session.sql(f"""
                 SELECT BINARY_SIGN, SIGN_NAME AS LANG_TEXT
@@ -83,7 +101,7 @@ def init_interface():
 def init():
 
     if 'debug' not in st.session_state:
-        st.session_state['debug'] = False
+        st.session_state['debug'] = True
 
     if "user_uuid" not in st.session_state:
         # Check if a UUID already exists in the cookies
@@ -100,10 +118,6 @@ def init():
 
     if 'user_id' not in st.session_state:
         st.session_state['user_id'] = 'unknown'
-
-    if 'llm_model' not in st.session_state:
-        # st.session_state['llm_model'] = 'mistral-large2'
-        st.session_state['llm_model'] = 'deepseek-r1'
 
     if 'analysis' not in st.session_state:
         st.session_state['analysis'] = False

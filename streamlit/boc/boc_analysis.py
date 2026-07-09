@@ -36,8 +36,21 @@ def main():
                 )
 
                 st.session_state.result_ready = True
+                st.session_state['answer_lang'] = st.session_state.curr_lang
             except Exception as e:
                 st.write(f'There is some error:\n{e}')
+
+        elif st.session_state.get('answer_lang') != st.session_state.curr_lang:
+            session = get_sf_session()
+            try:
+                src_lang = st.session_state.get('answer_lang', 'ru')
+                tgt_lang = st.session_state.curr_lang
+                answer = st.session_state['answer']
+                res = session.sql(f"SELECT AI_TRANSLATE('{answer.replace(chr(39), chr(39)+chr(39))}', '{src_lang}', '{tgt_lang}') AS A").collect()
+                st.session_state['answer'] = res[0]['A']
+                st.session_state['answer_lang'] = tgt_lang
+            except Exception as e:
+                st.write(f'Translation error:\n{e}')
 
 
     else:
@@ -50,6 +63,12 @@ def main():
         st.markdown(st.session_state.answer[0], unsafe_allow_html=True)
     # st.markdown(st.session_state.answer[1]['choices'][0]['messages'].replace('markdown', ''), unsafe_allow_html=True)
     st.markdown(st.session_state.answer.replace('\\n', '\n').replace('markdown', '').replace('```', ''), unsafe_allow_html=True)
+
+    # Copy via st.code expander
+    answer_text = st.session_state.answer.replace('\\n', '\n').replace('markdown', '').replace('```', '')
+
+    with st.expander(f"📋 {int_msgs.get('tit_copy', 'Copy')}"):
+        st.code(answer_text, language=None)
 
     if st.button(int_msgs['tit_ask_question']):
         st.switch_page('boc/boc_ask_question.py')
