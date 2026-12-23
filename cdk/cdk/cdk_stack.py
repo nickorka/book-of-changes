@@ -52,7 +52,8 @@ class BookOfChangesCdkStack(Stack):
             "BookOfChangesService",
             cluster=cluster,
             task_definition=task_definition,
-            desired_count=1)
+            desired_count=1
+        )
 
         alb = elbv2.ApplicationLoadBalancer(self, "BookOfChangesALB", vpc=vpc, internet_facing=True)
 

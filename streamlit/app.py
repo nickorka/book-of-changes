@@ -101,7 +101,7 @@ def init_interface():
 def init():
 
     if 'debug' not in st.session_state:
-        st.session_state['debug'] = True
+        st.session_state['debug'] = False
 
     if "user_uuid" not in st.session_state:
         # Check if a UUID already exists in the cookies
